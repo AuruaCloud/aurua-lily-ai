@@ -14,7 +14,8 @@ import { db } from '../db/client.js';
 import { hazelMemories } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 
-export const memoryRoutes = new Hono();
+type HazelEnv = { Variables: { tenantId: string } };
+export const memoryRoutes = new Hono<HazelEnv>();
 
 const storeSchema = z.object({
   summary: z.string().min(1).max(500),

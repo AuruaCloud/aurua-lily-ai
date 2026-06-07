@@ -17,7 +17,8 @@ import { hazelConversations, hazelMessages } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 import { rateLimiter } from '../middleware/security.js';
 
-export const chatRoutes = new Hono();
+type HazelEnv = { Variables: { tenantId: string } };
+export const chatRoutes = new Hono<HazelEnv>();
 
 const messageSchema = z.object({
   conversationId: z.string().uuid(),

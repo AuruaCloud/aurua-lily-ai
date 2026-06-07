@@ -16,7 +16,8 @@ import { z } from 'zod';
 import { run, stream as agentStream } from '../services/agent.js';
 import { randomUUID } from 'node:crypto';
 
-export const completionsRoutes = new Hono();
+type HazelEnv = { Variables: { tenantId: string } };
+export const completionsRoutes = new Hono<HazelEnv>();
 
 const completionsSchema = z.object({
   model: z.string().optional(),

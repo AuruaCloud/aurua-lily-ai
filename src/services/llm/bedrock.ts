@@ -144,7 +144,8 @@ function toBedrockTool(t: ToolDefinition): BedrockTool {
     toolSpec: {
       name: t.name,
       description: t.description,
-      inputSchema: { json: t.parameters as Record<string, unknown> },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      inputSchema: { json: t.parameters as any },
     },
   };
 }
