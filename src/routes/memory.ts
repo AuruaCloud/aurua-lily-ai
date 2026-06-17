@@ -11,11 +11,11 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { storeMemory, retrieveMemories } from '../services/memory/long-term.js';
 import { db } from '../db/client.js';
-import { hazelMemories } from '../db/schema.js';
+import { lilyMemories } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 
-type HazelEnv = { Variables: { tenantId: string } };
-export const memoryRoutes = new Hono<HazelEnv>();
+type LilyEnv = { Variables: { tenantId: string } };
+export const memoryRoutes = new Hono<LilyEnv>();
 
 const storeSchema = z.object({
   summary: z.string().min(1).max(500),
@@ -39,16 +39,16 @@ memoryRoutes.get('/', async (c) => {
 
   const rows = await db
     .select({
-      id: hazelMemories.id,
-      summary: hazelMemories.summary,
-      memoryType: hazelMemories.memoryType,
-      importance: hazelMemories.importance,
-      metadata: hazelMemories.metadata,
-      createdAt: hazelMemories.createdAt,
+      id: lilyMemories.id,
+      summary: lilyMemories.summary,
+      memoryType: lilyMemories.memoryType,
+      importance: lilyMemories.importance,
+      metadata: lilyMemories.metadata,
+      createdAt: lilyMemories.createdAt,
     })
-    .from(hazelMemories)
-    .where(and(eq(hazelMemories.tenantId, tenantId), eq(hazelMemories.userId, userId)))
-    .orderBy(desc(hazelMemories.createdAt))
+    .from(lilyMemories)
+    .where(and(eq(lilyMemories.tenantId, tenantId), eq(lilyMemories.userId, userId)))
+    .orderBy(desc(lilyMemories.createdAt))
     .limit(100);
 
   return c.json({ memories: rows });
@@ -88,12 +88,12 @@ memoryRoutes.delete('/:id', async (c) => {
   const id = c.req.param('id');
 
   await db
-    .delete(hazelMemories)
+    .delete(lilyMemories)
     .where(
       and(
-        eq(hazelMemories.id, id),
-        eq(hazelMemories.tenantId, tenantId),
-        eq(hazelMemories.userId, userId),
+        eq(lilyMemories.id, id),
+        eq(lilyMemories.tenantId, tenantId),
+        eq(lilyMemories.userId, userId),
       ),
     );
 
@@ -107,8 +107,8 @@ memoryRoutes.delete('/', async (c) => {
   const userId = c.req.header('x-user-id') ?? '';
 
   await db
-    .delete(hazelMemories)
-    .where(and(eq(hazelMemories.tenantId, tenantId), eq(hazelMemories.userId, userId)));
+    .delete(lilyMemories)
+    .where(and(eq(lilyMemories.tenantId, tenantId), eq(lilyMemories.userId, userId)));
 
   return c.json({ ok: true, message: 'All memories purged' });
 });

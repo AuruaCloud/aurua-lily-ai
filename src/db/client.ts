@@ -1,5 +1,5 @@
 /**
- * db/client.ts — Drizzle ORM client for aurua-hazel.
+ * db/client.ts — Drizzle ORM client for aurua-lily.
  *
  * Uses node-postgres (pg) as the underlying driver. pgvector is registered
  * at connection time so vector columns are serialised correctly.

@@ -1,17 +1,17 @@
 /**
- * services/tools/platform.ts — Aurua platform integration tool for Hazel.
+ * services/tools/platform.ts — Aurua platform integration tool for Lily.
  *
- * Gives Hazel the ability to interact with the Aurua platform on behalf of
+ * Gives Lily the ability to interact with the Aurua platform on behalf of
  * the authenticated user: look up user profiles, query stream status,
  * check presence, search notes (aurua-notes, future), etc.
  *
  * All calls are made via internal service-to-service HTTP with the tenant
  * and user context forwarded. This tool is intentionally read-only by default;
- * write actions require explicit `hazel:platform:write` scope on the API key.
+ * write actions require explicit `lily:platform:write` scope on the API key.
  *
- * Tool name: hazel_platform
+ * Tool name: lily_platform
  */
-import type { HazelTool, ToolContext } from './index.js';
+import type { LilyTool, ToolContext } from './index.js';
 
 const PLATFORM_GATEWAY = process.env.PLATFORM_GATEWAY_URL ?? 'http://localhost:3000';
 
@@ -21,8 +21,8 @@ type PlatformAction =
   | 'get_presence'
   | 'search_users';
 
-export const platformTool: HazelTool = {
-  name: 'hazel_platform',
+export const platformTool: LilyTool = {
+  name: 'lily_platform',
   description: 'Interact with the Aurua platform. Use this to look up user profiles, check stream status, get presence information, or search for users. Only use this when the user is asking about something on the Aurua platform.',
   parameters: {
     type: 'object',
@@ -51,7 +51,7 @@ export const platformTool: HazelTool = {
       'Content-Type': 'application/json',
       'X-Tenant-ID': ctx.tenantId,
       'X-User-ID': ctx.userId,
-      'X-Source-Service': 'aurua-hazel',
+      'X-Source-Service': 'aurua-lily',
     };
 
     try {

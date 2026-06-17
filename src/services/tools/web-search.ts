@@ -1,18 +1,18 @@
 /**
- * services/tools/web-search.ts — web search tool for Hazel.
+ * services/tools/web-search.ts — web search tool for Lily.
  *
  * Uses the Brave Search API (privacy-respecting, no user tracking).
  * Falls back gracefully if BRAVE_SEARCH_API_KEY is not set.
  *
- * Tool name: hazel_web_search
+ * Tool name: lily_web_search
  */
-import type { HazelTool, ToolContext } from './index.js';
+import type { LilyTool, ToolContext } from './index.js';
 
 const BRAVE_API_KEY = process.env.BRAVE_SEARCH_API_KEY ?? '';
 const BRAVE_SEARCH_URL = 'https://api.search.brave.com/res/v1/web/search';
 
-export const webSearchTool: HazelTool = {
-  name: 'hazel_web_search',
+export const webSearchTool: LilyTool = {
+  name: 'lily_web_search',
   description: 'Search the web for up-to-date information. Use this when the user asks about recent events, facts you are unsure about, or anything that may have changed after your training cutoff.',
   parameters: {
     type: 'object',

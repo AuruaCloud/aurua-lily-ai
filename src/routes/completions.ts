@@ -1,9 +1,9 @@
 /**
  * routes/completions.ts — OpenAI-compatible /v1/chat/completions endpoint.
  *
- * Allows any OpenAI SDK client to point at Hazel by setting:
- *   baseURL: 'https://hazel.aurua.gg/api/v1'
- *   apiKey: '<hazel-api-key>'
+ * Allows any OpenAI SDK client to point at Lily by setting:
+ *   baseURL: 'https://lily.aurua.gg/api/v1'
+ *   apiKey: '<lily-api-key>'
  *
  * Supports: stream=true (SSE), stream=false (full JSON), model override.
  * Does NOT support: function_call (legacy), logprobs, presence_penalty (ignored).
@@ -13,11 +13,12 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { run, stream as agentStream } from '../services/agent.js';
+import { runV4 } from '../services/agent-v4.js';
+import { streamV2 as agentStream } from '../services/agent-v2.js';
 import { randomUUID } from 'node:crypto';
 
-type HazelEnv = { Variables: { tenantId: string } };
-export const completionsRoutes = new Hono<HazelEnv>();
+type LilyEnv = { Variables: { tenantId: string } };
+export const completionsRoutes = new Hono<LilyEnv>();
 
 const completionsSchema = z.object({
   model: z.string().optional(),
@@ -47,17 +48,21 @@ completionsRoutes.post('/', async (c) => {
   // System prompt override from messages[0] if it's a system role.
   const systemOverride = messages[0]?.role === 'system' ? messages[0].content : undefined;
 
-  const completionId = `hazel-${randomUUID()}`;
+  const completionId = `lily-${randomUUID()}`;
   const created = Math.floor(Date.now() / 1000);
   const resolvedModel = model ?? 'gpt-4o';
 
   if (!stream) {
     try {
-      const result = await run({
+      const result = await runV4({
         tenantId, userId, conversationId,
         userMessage: lastUser.content,
         model: resolvedModel,
         systemPromptOverride: systemOverride,
+        // V4 capabilities for maximum quality
+        verificationLevel: 'standard',
+        enableSelfCorrection: true,
+        enableMetaLearning: true,
       });
 
       return c.json({

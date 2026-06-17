@@ -1,5 +1,5 @@
 /**
- * services/llm/anthropic.ts — Anthropic Claude provider for Hazel.
+ * services/llm/anthropic.ts — Anthropic Claude provider for Lily.
  *
  * Wraps @anthropic-ai/sdk to conform to the LLMProvider interface.
  * Supports Claude 3.5 Sonnet, Claude 3 Opus, and claude-3-haiku.

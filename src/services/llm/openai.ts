@@ -1,8 +1,15 @@
 /**
- * services/llm/openai.ts — OpenAI provider for Hazel.
+ * services/llm/openai.ts — OpenAI provider for Lily.
  *
  * Wraps the openai SDK to conform to the LLMProvider interface.
  * Supports GPT-4o, o-series, and text-embedding-3-small for memory vectors.
+ * 
+ * ALSO supports OpenAI-compatible APIs via OPENAI_BASE_URL:
+ * - Ollama (local): http://localhost:11434/v1
+ * - vLLM (self-hosted): http://localhost:8000/v1
+ * - Together.ai: https://api.together.xyz/v1
+ * - Groq: https://api.groq.com/openai/v1
+ * - Any other OpenAI-compatible endpoint
  */
 import OpenAI from 'openai';
 import type {
@@ -22,7 +29,10 @@ export class OpenAIProvider implements LLMProvider {
 
   constructor(model = config.defaultModel) {
     this.model = model;
-    this.client = new OpenAI({ apiKey: config.openaiApiKey });
+    this.client = new OpenAI({
+      apiKey: config.openaiApiKey || 'dummy', // Some local servers don't need real keys
+      baseURL: config.openaiBaseUrl, // Override for Ollama, vLLM, Together.ai, etc.
+    });
   }
 
   async complete(messages: ChatMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {

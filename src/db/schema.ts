@@ -1,19 +1,19 @@
 /**
- * db/schema.ts — Drizzle ORM table definitions for aurua-hazel.
+ * db/schema.ts — Drizzle ORM table definitions for aurua-lily.
  *
  * Tables:
- *   hazel_conversations   — top-level conversation threads (one per user session).
- *   hazel_messages        — individual messages within a conversation (user / assistant / tool).
- *   hazel_memories        — long-term semantic memories stored as pgvector embeddings.
- *   hazel_tools           — registered tool definitions available to the agent.
- *   hazel_tool_calls      — audit log of every tool invocation made by Hazel.
- *   hazel_api_keys        — external developer API keys for Hazel access.
+ *   lily_conversations   — top-level conversation threads (one per user session).
+ *   lily_messages        — individual messages within a conversation (user / assistant / tool).
+ *   lily_memories        — long-term semantic memories stored as pgvector embeddings.
+ *   lily_tools           — registered tool definitions available to the agent.
+ *   lily_tool_calls      — audit log of every tool invocation made by Lily.
+ *   lily_api_keys        — external developer API keys for Lily access.
  *
  * All primary keys are UUIDs (defaultRandom → gen_random_uuid()).
  * Timestamps use withTimezone to avoid DST ambiguity.
  * Compound indexes are co-located with table definitions.
  *
- * The `embedding` column on hazel_memories uses the `vector(1536)` type from
+ * The `embedding` column on lily_memories uses the `vector(1536)` type from
  * pgvector. Run `CREATE EXTENSION IF NOT EXISTS vector;` before migrating.
  */
 import {
@@ -46,7 +46,7 @@ const vector = (name: string, dimensions: number) =>
 
 // ── Conversations ────────────────────────────────────────────────────────────
 
-export const hazelConversations = pgTable('hazel_conversations', {
+export const lilyConversations = pgTable('lily_conversations', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull(),
   userId: uuid('user_id').notNull(),
@@ -59,15 +59,15 @@ export const hazelConversations = pgTable('hazel_conversations', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxTenantUser: index('idx_hazel_conv_tenant_user').on(t.tenantId, t.userId),
-  idxCreatedAt: index('idx_hazel_conv_created_at').on(t.tenantId, t.createdAt),
+  idxTenantUser: index('idx_lily_conv_tenant_user').on(t.tenantId, t.userId),
+  idxCreatedAt: index('idx_lily_conv_created_at').on(t.tenantId, t.createdAt),
 }));
 
 // ── Messages ─────────────────────────────────────────────────────────────────
 
-export const hazelMessages = pgTable('hazel_messages', {
+export const lilyMessages = pgTable('lily_messages', {
   id: uuid('id').primaryKey().defaultRandom(),
-  conversationId: uuid('conversation_id').notNull().references(() => hazelConversations.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => lilyConversations.id, { onDelete: 'cascade' }),
   tenantId: uuid('tenant_id').notNull(),
   // role: 'user' | 'assistant' | 'tool' | 'system'
   role: varchar('role', { length: 20 }).notNull(),
@@ -81,13 +81,13 @@ export const hazelMessages = pgTable('hazel_messages', {
   outputTokens: integer('output_tokens').default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxConversation: index('idx_hazel_msg_conversation').on(t.conversationId),
-  idxTenantCreated: index('idx_hazel_msg_tenant_created').on(t.tenantId, t.createdAt),
+  idxConversation: index('idx_lily_msg_conversation').on(t.conversationId),
+  idxTenantCreated: index('idx_lily_msg_tenant_created').on(t.tenantId, t.createdAt),
 }));
 
 // ── Long-term Memories (pgvector) ────────────────────────────────────────────
 
-export const hazelMemories = pgTable('hazel_memories', {
+export const lilyMemories = pgTable('lily_memories', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull(),
   userId: uuid('user_id').notNull(),
@@ -105,13 +105,13 @@ export const hazelMemories = pgTable('hazel_memories', {
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxTenantUser: index('idx_hazel_mem_tenant_user').on(t.tenantId, t.userId),
+  idxTenantUser: index('idx_lily_mem_tenant_user').on(t.tenantId, t.userId),
   // HNSW index created manually in migration: CREATE INDEX ... USING hnsw (embedding vector_cosine_ops)
 }));
 
 // ── Tools ────────────────────────────────────────────────────────────────────
 
-export const hazelTools = pgTable('hazel_tools', {
+export const lilyTools = pgTable('lily_tools', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: varchar('name', { length: 100 }).notNull().unique(),
   description: text('description').notNull(),
@@ -124,14 +124,14 @@ export const hazelTools = pgTable('hazel_tools', {
   isEnabled: boolean('is_enabled').default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxEnabled: index('idx_hazel_tools_enabled').on(t.isEnabled),
+  idxEnabled: index('idx_lily_tools_enabled').on(t.isEnabled),
 }));
 
 // ── Tool Call Audit Log ───────────────────────────────────────────────────────
 
-export const hazelToolCalls = pgTable('hazel_tool_calls', {
+export const lilyToolCalls = pgTable('lily_tool_calls', {
   id: uuid('id').primaryKey().defaultRandom(),
-  messageId: uuid('message_id').references(() => hazelMessages.id, { onDelete: 'cascade' }),
+  messageId: uuid('message_id').references(() => lilyMessages.id, { onDelete: 'cascade' }),
   conversationId: uuid('conversation_id').notNull(),
   tenantId: uuid('tenant_id').notNull(),
   toolName: varchar('tool_name', { length: 100 }).notNull(),
@@ -143,13 +143,13 @@ export const hazelToolCalls = pgTable('hazel_tool_calls', {
   durationMs: integer('duration_ms').default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxConversation: index('idx_hazel_tool_calls_conv').on(t.conversationId),
-  idxTenant: index('idx_hazel_tool_calls_tenant').on(t.tenantId, t.createdAt),
+  idxConversation: index('idx_lily_tool_calls_conv').on(t.conversationId),
+  idxTenant: index('idx_lily_tool_calls_tenant').on(t.tenantId, t.createdAt),
 }));
 
 // ── External Developer API Keys ───────────────────────────────────────────────
 
-export const hazelApiKeys = pgTable('hazel_api_keys', {
+export const lilyApiKeys = pgTable('lily_api_keys', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull(),
   userId: uuid('user_id').notNull(),
@@ -164,5 +164,5 @@ export const hazelApiKeys = pgTable('hazel_api_keys', {
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => ({
-  idxTenantUser: index('idx_hazel_keys_tenant_user').on(t.tenantId, t.userId),
+  idxTenantUser: index('idx_lily_keys_tenant_user').on(t.tenantId, t.userId),
 }));

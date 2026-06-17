@@ -1,20 +1,20 @@
 /**
- * services/memory/long-term.ts — pgvector semantic long-term memory for Hazel.
+ * services/memory/long-term.ts — pgvector semantic long-term memory for Lily.
  *
  * Responsibilities:
- *   - Store important facts / summaries as embeddings in hazel_memories.
+ *   - Store important facts / summaries as embeddings in lily_memories.
  *   - Retrieve the top-K most relevant memories for a given query using
  *     cosine similarity (<=> operator) with an HNSW index.
  *   - Inject retrieved memories into the system prompt context window.
  *
  * The HNSW index must be created manually in a migration:
- *   CREATE INDEX hazel_memories_embedding_hnsw_idx
- *   ON hazel_memories USING hnsw (embedding vector_cosine_ops)
+ *   CREATE INDEX lily_memories_embedding_hnsw_idx
+ *   ON lily_memories USING hnsw (embedding vector_cosine_ops)
  *   WITH (m = 16, ef_construction = 64);
  */
 import { sql, and, eq, isNull, gt } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { hazelMemories } from '../../db/schema.js';
+import { lilyMemories } from '../../db/schema.js';
 import { getLLMProvider } from '../llm/index.js';
 
 const DEFAULT_TOP_K = 5;
@@ -45,7 +45,7 @@ export async function storeMemory(opts: {
   const provider = getLLMProvider();
   const embedding = await provider.embed(opts.content);
 
-  await db.insert(hazelMemories).values({
+  await db.insert(lilyMemories).values({
     tenantId: opts.tenantId,
     userId: opts.userId,
     conversationId: opts.conversationId,
@@ -90,7 +90,7 @@ export async function retrieveMemories(opts: {
       memory_type,
       importance,
       1 - (embedding <=> ${embeddingLiteral}::vector) AS similarity
-    FROM hazel_memories
+    FROM lily_memories
     WHERE
       tenant_id = ${opts.tenantId}
       AND user_id = ${opts.userId}

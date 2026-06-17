@@ -1,5 +1,5 @@
 /**
- * services/agent.ts — the Hazel agent loop.
+ * services/agent.ts — the Lily agent loop.
  *
  * Implements a ReAct-style (Reason → Act → Observe) loop:
  *   1. Inject long-term memory context into the system prompt.
@@ -11,7 +11,7 @@
  * The run() function returns the final assistant text.
  * The stream() generator yields text deltas suitable for SSE.
  *
- * System prompt personality: Hazel is Aurua's advanced AI assistant — helpful,
+ * System prompt personality: Lily is Aurua's advanced AI assistant — helpful,
  * direct, knowledgeable across all domains, and deeply integrated with the
  * Aurua platform.
  */
@@ -22,13 +22,13 @@ import { retrieveMemories, storeMemory, buildMemoryContext } from './memory/long
 import { getTool, getAllToolDefinitions } from './tools/index.js';
 import type { ToolContext } from './tools/index.js';
 import { db } from '../db/client.js';
-import { hazelMessages, hazelToolCalls } from '../db/schema.js';
+import { lilyMessages, lilyToolCalls } from '../db/schema.js';
 import { config } from '../config.js';
 import pino from 'pino';
 
-const logger = pino({ name: 'hazel-agent' });
+const logger = pino({ name: 'lily-agent' });
 
-const HAZEL_SYSTEM_PROMPT = `You are Hazel, Aurua's advanced AI assistant. You are helpful, precise, and deeply knowledgeable across every domain — technology, creative writing, coding, mathematics, science, and more. You have access to tools you can use to retrieve real-time information, run code, and interact with the Aurua platform on behalf of the user.
+const LILY_SYSTEM_PROMPT = `You are Lily, Aurua's advanced AI assistant. You are helpful, precise, and deeply knowledgeable across every domain — technology, creative writing, coding, mathematics, science, and more. You have access to tools you can use to retrieve real-time information, run code, and interact with the Aurua platform on behalf of the user.
 
 Guidelines:
 - Be direct and genuinely useful. Don't hedge unnecessarily.
@@ -73,7 +73,7 @@ export async function run(opts: AgentRunOptions): Promise<AgentRunResult> {
 
   // 2. Build the system message, injecting memories.
   const systemContent = [
-    systemPromptOverride ?? HAZEL_SYSTEM_PROMPT,
+    systemPromptOverride ?? LILY_SYSTEM_PROMPT,
     memoryContext,
   ].filter(Boolean).join('\n\n');
 
@@ -85,7 +85,7 @@ export async function run(opts: AgentRunOptions): Promise<AgentRunResult> {
   await appendMessage(tenantId, conversationId, userMsg);
 
   // 5. Persist to DB.
-  await db.insert(hazelMessages).values({
+  await db.insert(lilyMessages).values({
     conversationId,
     tenantId,
     role: 'user',
@@ -115,7 +115,7 @@ export async function run(opts: AgentRunOptions): Promise<AgentRunResult> {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       logger.error({ err: msg, conversationId }, 'LLM completion failed');
-      throw new Error(`Hazel LLM error: ${msg}`);
+      throw new Error(`Lily LLM error: ${msg}`);
     }
 
     totalInputTokens += response.usage.inputTokens;
@@ -130,7 +130,7 @@ export async function run(opts: AgentRunOptions): Promise<AgentRunResult> {
       finalContent = response.content;
 
       await appendMessage(tenantId, conversationId, assistantMsg);
-      await db.insert(hazelMessages).values({
+      await db.insert(lilyMessages).values({
         conversationId,
         tenantId,
         role: 'assistant',
@@ -163,7 +163,7 @@ export async function run(opts: AgentRunOptions): Promise<AgentRunResult> {
       tenantId,
       userId,
       conversationId,
-      summary: `User asked: "${userMessage.slice(0, 120)}". Hazel responded about: ${finalContent.slice(0, 120)}`,
+      summary: `User asked: "${userMessage.slice(0, 120)}". Lily responded about: ${finalContent.slice(0, 120)}`,
       content: `Q: ${userMessage}\nA: ${finalContent}`,
       memoryType: 'episodic',
       importance: 5,
@@ -189,7 +189,7 @@ export async function* stream(opts: AgentRunOptions): AsyncGenerator<string> {
   const memories = await retrieveMemories({ tenantId, userId, query: userMessage, topK: 5 });
   const memoryContext = buildMemoryContext(memories, config.memoryContextTokens);
 
-  const systemContent = [systemPromptOverride ?? HAZEL_SYSTEM_PROMPT, memoryContext]
+  const systemContent = [systemPromptOverride ?? LILY_SYSTEM_PROMPT, memoryContext]
     .filter(Boolean).join('\n\n');
 
   const history = await getMessages(tenantId, conversationId);
@@ -272,7 +272,7 @@ async function executeToolCall(
   const durationMs = Date.now() - start;
 
   // Fire-and-forget audit log.
-  db.insert(hazelToolCalls).values({
+  db.insert(lilyToolCalls).values({
     conversationId,
     tenantId,
     toolName: tc.name,

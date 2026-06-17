@@ -1,5 +1,5 @@
 /**
- * services/llm/bedrock.ts — AWS Bedrock provider for Hazel.
+ * services/llm/bedrock.ts — AWS Bedrock provider for Lily.
  *
  * Uses the Converse API (model-agnostic) so the same code works for
  * Claude 3 on Bedrock, Meta Llama 3, and Mistral models.

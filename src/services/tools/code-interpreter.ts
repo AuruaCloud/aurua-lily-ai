@@ -1,18 +1,18 @@
 /**
- * services/tools/code-interpreter.ts — sandboxed code execution tool for Hazel.
+ * services/tools/code-interpreter.ts — sandboxed code execution tool for Lily.
  *
  * Executes JavaScript/TypeScript snippets in an isolated vm2-style sandbox via
  * a sub-process (Node.js --experimental-vm-modules) with a hard timeout.
  * The sandbox has no file system, network, or require() access.
  *
- * Tool name: hazel_code_interpreter
+ * Tool name: lily_code_interpreter
  *
  * NOTE: For production, replace the Node.js vm sandbox with a proper gVisor /
  * Firecracker microVM or the E2B API (https://e2b.dev) for true isolation.
  */
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import type { HazelTool, ToolContext } from './index.js';
+import type { LilyTool, ToolContext } from './index.js';
 
 const TIMEOUT_MS = 8_000;
 
@@ -34,8 +34,8 @@ if (!isMainThread) {
   }
 }
 
-export const codeInterpreterTool: HazelTool = {
-  name: 'hazel_code_interpreter',
+export const codeInterpreterTool: LilyTool = {
+  name: 'lily_code_interpreter',
   description: 'Execute a JavaScript code snippet and return its console output. Use this for calculations, data transformations, formatting tasks, and logic that benefits from running real code. The sandbox has no file system, network, or module access.',
   parameters: {
     type: 'object',

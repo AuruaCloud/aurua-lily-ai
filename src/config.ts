@@ -1,5 +1,5 @@
 /**
- * config.ts — centralised runtime configuration for aurua-hazel.
+ * config.ts — centralised runtime configuration for aurua-lily.
  *
  * All values are read from environment variables at startup. Defaults are provided
  * for local development so the service can run without any env file.
@@ -16,11 +16,18 @@
  *   BEDROCK_REGION      — AWS region for Bedrock inference (uses IAM role in prod).
  *
  * Agent settings:
- *   HAZEL_DEFAULT_MODEL     — Default LLM model identifier.
- *   HAZEL_DEFAULT_PROVIDER  — 'openai' | 'anthropic' | 'bedrock'.
- *   HAZEL_MAX_TOOL_ROUNDS   — Max consecutive tool-call iterations per turn.
- *   HAZEL_MEMORY_TTL_SECS   — Redis short-term memory TTL in seconds.
+ *   LILY_DEFAULT_MODEL     — Default LLM model identifier.
+ *   LILY_DEFAULT_PROVIDER  — 'openai' | 'anthropic' | 'bedrock'.
+ *   LILY_MAX_TOOL_ROUNDS   — Max consecutive tool-call iterations per turn.
+ *   LILY_MEMORY_TTL_SECS   — Redis short-term memory TTL in seconds.
  */
+import { config as dotenvConfig } from 'dotenv';
+
+// Load .env file in development
+if (process.env.ENVIRONMENT !== 'production') {
+  dotenvConfig();
+}
+
 export const config = {
   /** Node environment: 'development' | 'staging' | 'production'. */
   environment: process.env.ENVIRONMENT || 'development',
@@ -29,9 +36,9 @@ export const config = {
   httpPort: Number(process.env.HTTP_PORT || '3020'),
 
   /** PostgreSQL connection string. Drizzle ORM + pgvector uses node-postgres. */
-  databaseUrl: process.env.DATABASE_URL || 'postgres://aurua:aurua@localhost:5432/aurua_hazel',
+  databaseUrl: process.env.DATABASE_URL || 'postgres://aurua:aurua@localhost:5432/aurua_lily',
 
-  /** Redis connection string. ioredis db=6 isolates Hazel state from other services. */
+  /** Redis connection string. ioredis db=6 isolates Lily state from other services. */
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379/6',
 
   /** NATS server URL for platform event consumption and tool invocation routing. */
@@ -39,10 +46,13 @@ export const config = {
 
   // ── LLM providers ────────────────────────────────────────────────────────────
 
-  /** OpenAI API key. Required when HAZEL_DEFAULT_PROVIDER='openai'. */
+  /** OpenAI API key. Required when LILY_DEFAULT_PROVIDER='openai'. */
   openaiApiKey: process.env.OPENAI_API_KEY || '',
 
-  /** Anthropic API key. Required when HAZEL_DEFAULT_PROVIDER='anthropic'. */
+  /** OpenAI base URL. Override to use Ollama, vLLM, Together.ai, or other OpenAI-compatible APIs. */
+  openaiBaseUrl: process.env.OPENAI_BASE_URL || undefined,
+
+  /** Anthropic API key. Required when LILY_DEFAULT_PROVIDER='anthropic'. */
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
 
   /** AWS region for Bedrock. Uses instance IAM role in EKS — no explicit key needed. */
@@ -50,20 +60,20 @@ export const config = {
 
   // ── Agent tuning ──────────────────────────────────────────────────────────────
 
-  /** Default LLM provider: 'openai' | 'anthropic' | 'bedrock'. */
-  defaultProvider: (process.env.HAZEL_DEFAULT_PROVIDER || 'openai') as 'openai' | 'anthropic' | 'bedrock',
+  /** Default LLM provider: 'local' | 'openai' | 'anthropic' | 'bedrock'. */
+  defaultProvider: (process.env.LILY_DEFAULT_PROVIDER || 'openai') as 'local' | 'openai' | 'anthropic' | 'bedrock',
 
   /** Default model identifier passed to the selected provider. */
-  defaultModel: process.env.HAZEL_DEFAULT_MODEL || 'gpt-4o',
+  defaultModel: process.env.LILY_DEFAULT_MODEL || 'gpt-4o',
 
-  /** Maximum number of tool-call iterations Hazel will perform in one turn. */
-  maxToolRounds: Number(process.env.HAZEL_MAX_TOOL_ROUNDS || '8'),
+  /** Maximum number of tool-call iterations Lily will perform in one turn. */
+  maxToolRounds: Number(process.env.LILY_MAX_TOOL_ROUNDS || '8'),
 
   /** TTL in seconds for short-term Redis memory per conversation. */
-  memoryTtlSecs: Number(process.env.HAZEL_MEMORY_TTL_SECS || '3600'),
+  memoryTtlSecs: Number(process.env.LILY_MEMORY_TTL_SECS || '3600'),
 
   /** Maximum tokens to include from long-term memory context injection. */
-  memoryContextTokens: Number(process.env.HAZEL_MEMORY_CONTEXT_TOKENS || '2000'),
+  memoryContextTokens: Number(process.env.LILY_MEMORY_CONTEXT_TOKENS || '2000'),
 
   // ── Security ──────────────────────────────────────────────────────────────────
 
@@ -73,6 +83,6 @@ export const config = {
   /** HMAC secret for X-Platform-* header signing. */
   platformHeaderSigningSecret: process.env.AURUA_PLATFORM_HEADER_SIGNING_SECRET || '',
 
-  /** API key for external developer access to Hazel (optional). */
-  hazelApiKey: process.env.HAZEL_API_KEY || '',
+  /** API key for external developer access to Lily (optional). */
+  lilyApiKey: process.env.LILY_API_KEY || '',
 };

@@ -1,23 +1,23 @@
 /**
- * middleware/security.ts — security middleware for aurua-hazel (Hono).
+ * middleware/security.ts — security middleware for aurua-lily (Hono).
  *
  * Exports:
  *   securityHeaders         — standard HTTP security response headers.
  *   rateLimiter             — in-memory sliding-window rate limiter.
  *   platformTenantIsolation — validates X-Tenant-ID + optional HMAC signature.
  *   platformUpstreamProxy   — multi-platform upstream proxy shim.
- *   hazelApiKeyAuth         — validates Hazel developer API keys (Bearer token).
+ *   lilyApiKeyAuth          — validates Lily developer API keys (Bearer token).
  */
 import type { Context, Next, MiddlewareHandler } from 'hono';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 
 const PLATFORM_TENANT_MAP: Record<string, string> = {
-  comm: 'hazel_comm',
-  gaming: 'hazel_gaming',
-  productivity: 'hazel_productivity',
-  development: 'hazel_development',
-  shared: 'hazel_shared',
+  comm: 'lily_comm',
+  gaming: 'lily_gaming',
+  productivity: 'lily_productivity',
+  development: 'lily_development',
+  shared: 'lily_shared',
 };
 
 function buildPlatformSignature(method: string, path: string, platform: string, tenantId: string, ts: string): Buffer {
@@ -117,20 +117,20 @@ export const platformTenantIsolation: MiddlewareHandler = async (c: Context, nex
 // ── Platform Upstream Proxy (shim) ───────────────────────────────────────────
 
 export const platformUpstreamProxy: MiddlewareHandler = async (_c: Context, next: Next) => {
-  // In production this middleware would resolve the correct upstream Hazel
+  // In production this middleware would resolve the correct upstream Lily
   // instance for the given tenant/platform and proxy accordingly.
   // For now it's a pass-through; routing is handled at the Kong/gateway layer.
   await next();
 };
 
-// ── Hazel API Key Auth ───────────────────────────────────────────────────────
+// ── Lily API Key Auth ───────────────────────────────────────────────────────
 
-export const hazelApiKeyAuth: MiddlewareHandler = async (c: Context, next: Next) => {
+export const lilyApiKeyAuth: MiddlewareHandler = async (c: Context, next: Next) => {
   const authHeader = c.req.header('authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
-  // If a static HAZEL_API_KEY is configured, use it as a fast path (dev/CI).
-  if (config.hazelApiKey && token === config.hazelApiKey) {
+  // If a static LILY_API_KEY is configured, use it as a fast path (dev/CI).
+  if (config.lilyApiKey && token === config.lilyApiKey) {
     await next();
     return;
   }
@@ -139,7 +139,7 @@ export const hazelApiKeyAuth: MiddlewareHandler = async (c: Context, next: Next)
     return c.json({ error: 'Authorization required' }, 401);
   }
 
-  // TODO: validate against hazel_api_keys table (bcrypt compare) for full
+  // TODO: validate against lily_api_keys table (bcrypt compare) for full
   // developer key support. For now, require the static key.
   return c.json({ error: 'Invalid API key' }, 401);
 };

@@ -1,5 +1,5 @@
 /**
- * services/llm/index.ts — provider factory for Hazel.
+ * services/llm/index.ts — provider factory for Lily.
  *
  * Call getLLMProvider() to get the correct LLMProvider instance based on
  * config or an explicit override. Results are cached per (provider, model) pair.
@@ -8,6 +8,7 @@ import type { LLMProvider } from './types.js';
 import { OpenAIProvider } from './openai.js';
 import { AnthropicProvider } from './anthropic.js';
 import { BedrockProvider } from './bedrock.js';
+import { LocalProvider } from './local.js';
 import { config } from '../../config.js';
 
 export type { LLMProvider, LLMResponse, LLMStreamChunk, ChatMessage, ToolDefinition, ToolCall, MessageRole } from './types.js';
@@ -15,7 +16,7 @@ export type { LLMProvider, LLMResponse, LLMStreamChunk, ChatMessage, ToolDefinit
 const cache = new Map<string, LLMProvider>();
 
 export function getLLMProvider(
-  provider?: 'openai' | 'anthropic' | 'bedrock',
+  provider?: 'openai' | 'anthropic' | 'bedrock' | 'local',
   model?: string,
 ): LLMProvider {
   const resolvedProvider = provider ?? config.defaultProvider;
@@ -26,6 +27,9 @@ export function getLLMProvider(
 
   let instance: LLMProvider;
   switch (resolvedProvider) {
+    case 'local':
+      instance = new LocalProvider(resolvedModel);
+      break;
     case 'anthropic':
       instance = new AnthropicProvider(resolvedModel);
       break;

@@ -1,5 +1,5 @@
 /**
- * services/llm/types.ts — shared types for the Hazel LLM provider abstraction.
+ * services/llm/types.ts — shared types for the Lily LLM provider abstraction.
  *
  * All providers normalise their responses into these structures so the agent
  * loop never needs to know which LLM it is talking to.

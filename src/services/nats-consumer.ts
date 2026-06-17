@@ -1,9 +1,9 @@
 /**
- * services/nats-consumer.ts — NATS JetStream consumer for aurua-hazel.
+ * services/nats-consumer.ts — NATS JetStream consumer for aurua-lily.
  *
- * Subscribes to platform.events.> and handles events relevant to Hazel:
- *   - platform.events.hazel.task       — async task requests (run agent in background)
- *   - platform.events.hazel.memory.*   — memory management commands (delete, expire)
+ * Subscribes to platform.events.> and handles events relevant to Lily:
+ *   - platform.events.lily.task       — async task requests (run agent in background)
+ *   - platform.events.lily.memory.*   — memory management commands (delete, expire)
  *   - platform.events.user.deleted     — GDPR: purge all memories for a user
  *
  * All messages are ack'd after processing. On error, the message is nack'd
@@ -14,11 +14,11 @@ import { AckPolicy, DeliverPolicy } from 'nats';
 import { run } from './agent.js';
 import { clearMessages } from './memory/short-term.js';
 import { db } from '../db/client.js';
-import { hazelMemories } from '../db/schema.js';
+import { lilyMemories } from '../db/schema.js';
 import { eq, and } from 'drizzle-orm';
 import pino from 'pino';
 
-const logger = pino({ name: 'hazel-nats' });
+const logger = pino({ name: 'lily-nats' });
 
 export class NatsConsumer {
   private readonly nats: NatsConnection;
@@ -30,17 +30,17 @@ export class NatsConsumer {
   }
 
   async start(): Promise<void> {
-    await this.subscribeToHazelTasks();
+    await this.subscribeToLilyTasks();
     await this.subscribeToUserDeleted();
-    logger.info('Hazel NATS consumer started');
+    logger.info('Lily NATS consumer started');
   }
 
-  private async subscribeToHazelTasks(): Promise<void> {
+  private async subscribeToLilyTasks(): Promise<void> {
     try {
-      const sub = this.nats.subscribe('platform.events.hazel.task');
-      void this.processSubscription(sub, this.handleHazelTask.bind(this));
+      const sub = this.nats.subscribe('platform.events.lily.task');
+      void this.processSubscription(sub, this.handleLilyTask.bind(this));
     } catch (err) {
-      logger.warn({ err }, 'Failed to subscribe to hazel.task — skipping');
+      logger.warn({ err }, 'Failed to subscribe to lily.task — skipping');
     }
   }
 
@@ -67,7 +67,7 @@ export class NatsConsumer {
     }
   }
 
-  private async handleHazelTask(payload: unknown): Promise<void> {
+  private async handleLilyTask(payload: unknown): Promise<void> {
     const task = payload as {
       tenantId: string;
       userId: string;
@@ -77,7 +77,7 @@ export class NatsConsumer {
       model?: string;
     };
 
-    logger.info({ conversationId: task.conversationId }, 'Processing async Hazel task');
+    logger.info({ conversationId: task.conversationId }, 'Processing async Lily task');
 
     try {
       await run({
@@ -89,19 +89,19 @@ export class NatsConsumer {
         model: task.model,
       });
     } catch (err) {
-      logger.error({ err, conversationId: task.conversationId }, 'Async Hazel task failed');
+      logger.error({ err, conversationId: task.conversationId }, 'Async Lily task failed');
     }
   }
 
   private async handleUserDeleted(payload: unknown): Promise<void> {
     const event = payload as { tenantId: string; userId: string };
 
-    logger.info({ userId: event.userId }, 'GDPR user deletion — purging Hazel memories');
+    logger.info({ userId: event.userId }, 'GDPR user deletion — purging Lily memories');
 
-    await db.delete(hazelMemories).where(
+    await db.delete(lilyMemories).where(
       and(
-        eq(hazelMemories.tenantId, event.tenantId),
-        eq(hazelMemories.userId, event.userId),
+        eq(lilyMemories.tenantId, event.tenantId),
+        eq(lilyMemories.userId, event.userId),
       ),
     );
   }

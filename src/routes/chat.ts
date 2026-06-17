@@ -1,5 +1,5 @@
 /**
- * routes/chat.ts — multi-turn conversational chat routes for Hazel.
+ * routes/chat.ts — multi-turn conversational chat routes for Lily.
  *
  * POST /api/v1/chat/message        — single-turn, returns full response JSON.
  * POST /api/v1/chat/stream         — SSE streaming response.
@@ -10,20 +10,21 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { run, stream as agentStream } from '../services/agent.js';
+import { runV4 } from '../services/agent-v4.js';
+import { streamV2 as agentStream } from '../services/agent-v2.js';
 import { clearMessages } from '../services/memory/short-term.js';
 import { db } from '../db/client.js';
-import { hazelConversations, hazelMessages } from '../db/schema.js';
+import { lilyConversations, lilyMessages } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 import { rateLimiter } from '../middleware/security.js';
 
-type HazelEnv = { Variables: { tenantId: string } };
-export const chatRoutes = new Hono<HazelEnv>();
+type LilyEnv = { Variables: { tenantId: string } };
+export const chatRoutes = new Hono<LilyEnv>();
 
 const messageSchema = z.object({
   conversationId: z.string().uuid(),
   message: z.string().min(1).max(32_000),
-  provider: z.enum(['openai', 'anthropic', 'bedrock']).optional(),
+  provider: z.enum(['local', 'openai', 'anthropic', 'bedrock']).optional(),
   model: z.string().optional(),
   enableTools: z.boolean().optional().default(true),
 });
@@ -40,8 +41,31 @@ chatRoutes.post('/message', rateLimiter({ max: 60, windowMs: 60_000 }), async (c
   const { conversationId, message, provider, model, enableTools } = body.data;
 
   try {
-    const result = await run({ tenantId, userId, conversationId, userMessage: message, provider, model, enableTools });
-    return c.json({ conversationId, content: result.content, usage: result.usage, toolCallsMade: result.toolCallsMade });
+    // Use Agent V4 with advanced capabilities
+    const result = await runV4({
+      tenantId,
+      userId,
+      conversationId,
+      userMessage: message,
+      provider,
+      model,
+      enableTools,
+      // V4 advanced features
+      verificationLevel: 'standard',
+      enableMetaLearning: true,
+      enableSelfCorrection: true,
+      useEnsemble: false, // Enable for critical queries
+      strictSafety: false,
+      autoEscalate: true,
+    });
+    return c.json({
+      conversationId,
+      content: result.content,
+      usage: result.usage,
+      toolCallsMade: result.toolCallsMade,
+      confidence: result.confidence,
+      verified: result.verification.verified,
+    });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Internal error';
     return c.json({ error: msg }, 500);
@@ -80,9 +104,9 @@ chatRoutes.get('/conversations', async (c) => {
 
   const rows = await db
     .select()
-    .from(hazelConversations)
-    .where(and(eq(hazelConversations.tenantId, tenantId), eq(hazelConversations.userId, userId)))
-    .orderBy(desc(hazelConversations.updatedAt))
+    .from(lilyConversations)
+    .where(and(eq(lilyConversations.tenantId, tenantId), eq(lilyConversations.userId, userId)))
+    .orderBy(desc(lilyConversations.updatedAt))
     .limit(50);
 
   return c.json({ conversations: rows });
@@ -96,9 +120,9 @@ chatRoutes.get('/conversations/:id/history', async (c) => {
 
   const rows = await db
     .select()
-    .from(hazelMessages)
-    .where(and(eq(hazelMessages.conversationId, conversationId), eq(hazelMessages.tenantId, tenantId)))
-    .orderBy(hazelMessages.createdAt)
+    .from(lilyMessages)
+    .where(and(eq(lilyMessages.conversationId, conversationId), eq(lilyMessages.tenantId, tenantId)))
+    .orderBy(lilyMessages.createdAt)
     .limit(200);
 
   return c.json({ messages: rows });
@@ -114,8 +138,8 @@ chatRoutes.delete('/conversations/:id', async (c) => {
   await clearMessages(tenantId, conversationId);
 
   await db
-    .delete(hazelConversations)
-    .where(and(eq(hazelConversations.id, conversationId), eq(hazelConversations.tenantId, tenantId)));
+    .delete(lilyConversations)
+    .where(and(eq(lilyConversations.id, conversationId), eq(lilyConversations.tenantId, tenantId)));
 
   return c.json({ ok: true });
 });
